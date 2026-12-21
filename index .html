@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>书番阁 · 小说影视动漫作品查询</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#15181f; --panel:#1d212a; --panel2:#232833; --line:#2f3541;
+    --text:#ece6d8; --muted:#98a0ad; --faint:#6b7280;
+    --accent:#e0a458; --accent-soft:rgba(224,164,88,.14);
+    --good:#6fa8a0; --risk:#c0766f;
+    --radius:14px;
+    --serif:"Noto Serif SC", "Songti SC", serif;
+    --sans:"Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select,textarea{font-family:inherit}
+
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(21,24,31,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .topbar-inner{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand .mark{font-family:var(--serif);font-weight:900;font-size:22px;letter-spacing:2px;color:var(--accent)}
+  .brand .sub{font-size:12px;color:var(--muted);letter-spacing:1px}
+  .nav{display:flex;gap:4px;flex-wrap:wrap}
+  .nav button{padding:8px 16px;border-radius:10px;font-size:14px;color:var(--muted);transition:background .15s,color .15s}
+  .nav button:hover{color:var(--text)}
+  .nav button.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
+  .top-search{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .search-box{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:240px}
+  .search-box svg{flex:none;color:var(--faint)}
+  .search-box input{background:none;border:none;outline:none;color:var(--text);font-size:14px;width:100%}
+  .search-box input::placeholder{color:var(--faint)}
+
+  .hero{max-width:1180px;margin:0 auto;padding:40px 24px 22px}
+  .hero h1{font-family:var(--serif);font-weight:900;font-size:34px;letter-spacing:2px;line-height:1.25}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{margin-top:12px;color:var(--muted);max-width:720px;font-size:14px}
+  .hero-stats{display:flex;gap:30px;margin-top:20px;flex-wrap:wrap}
+  .hero-stat .num{font-family:var(--serif);font-size:24px;font-weight:700}
+  .hero-stat .lbl{font-size:12px;color:var(--muted)}
+
+  .controls{max-width:1180px;margin:0 auto;padding:8px 24px 16px}
+  .control-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:6px 13px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--muted);transition:all .15s}
+  .chip:hover{color:var(--text);border-color:var(--faint)}
+  .chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .filter-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .ctrl{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+  .ctrl select,.ctrl input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 10px;font-size:13px;outline:none}
+  .ctrl input{width:84px}
+  .result-count{font-size:13px;color:var(--muted)}
+
+  .pref-panel{max-width:1180px;margin:0 auto;padding:0 24px 16px}
+  .pref-inner{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .pref-inner h3{font-family:var(--serif);font-size:15px;margin-bottom:10px}
+  .pref-counts{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:var(--muted)}
+  .pref-counts b{color:var(--text)}
+  .dist-row{display:grid;grid-template-columns:80px 1fr 40px;gap:10px;align-items:center;margin:6px 0;font-size:12.5px}
+  .dist-bar{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  .dist-bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+  .dist-row .dv{text-align:right;color:var(--muted)}
+
+  .grid{max-width:1180px;margin:0 auto;padding:6px 24px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s;display:flex;flex-direction:column;position:relative}
+  .card:hover{transform:translateY(-4px);border-color:var(--faint);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+  .cover{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+  .cover .type-tag{align-self:flex-start;font-size:11px;letter-spacing:1px;padding:3px 9px;border-radius:6px;background:rgba(0,0,0,.28)}
+  .cover .cover-title{font-family:var(--serif);font-weight:700;font-size:21px;line-height:1.35;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .cover .cover-meta{font-size:12px;color:rgba(255,255,255,.82)}
+  .fav-btn{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.28);color:#fff}
+  .fav-btn:hover{background:rgba(0,0,0,.45)}
+  .fav-btn.active{color:var(--accent)}
+  .fav-btn svg{width:17px;height:17px}
+  .card-body{padding:13px 14px 15px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .card-title{font-size:15px;font-weight:700;line-height:1.4}
+  .card-author{font-size:12.5px;color:var(--muted)}
+  .tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;align-items:center}
+  .tag{font-size:11px;color:var(--muted);background:var(--panel2);padding:3px 8px;border-radius:6px}
+  .tag.high{color:var(--good);background:rgba(111,168,160,.12)}
+  .tag.risk{color:var(--risk);background:rgba(192,118,111,.12)}
+  .mark-badge{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+  .card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+  .score{font-weight:700;color:var(--accent);font-size:14px}
+  .score small{font-size:11px;color:var(--faint);font-weight:400}
+  .status{font-size:11.5px;color:var(--muted)}
+  .status.done{color:var(--good)}
+  .cmp-check{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer}
+  .cmp-check input{accent-color:var(--accent);width:14px;height:14px}
+  .card-actions{display:flex;gap:6px;margin-top:2px;flex-wrap:wrap}
+  .act-btn{flex:1;font-size:12px;padding:6px 0;border-radius:9px;border:1px solid var(--line);color:var(--muted);transition:all .15s}
+  .act-btn:hover{color:var(--text);border-color:var(--faint)}
+  .act-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+  .empty{max-width:1180px;margin:0 auto;padding:60px 24px 90px;text-align:center;color:var(--muted)}
+  .empty .big{font-family:var(--serif);font-size:20px;color:var(--text);margin-bottom:8px}
+
+  .detail{max-width:1080px;margin:0 auto;padding:26px 24px 70px;display:none}
+  .detail.show{display:block}
+  .back{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;padding:8px 12px;border-radius:10px;margin-bottom:22px}
+  .back:hover{color:var(--text);background:var(--panel)}
+  .detail-head{display:grid;grid-template-columns:240px 1fr;gap:32px}
+  .detail-cover{aspect-ratio:3/4;border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 16px 36px rgba(0,0,0,.4);position:relative}
+  .detail-cover .cover-title{font-family:var(--serif);font-weight:900;font-size:28px;line-height:1.3}
+  .detail-info h2{font-family:var(--serif);font-size:30px;font-weight:900;line-height:1.3}
+  .detail-info .sub{color:var(--muted);margin-top:8px;font-size:14px}
+  .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:22px 0}
+  .meta-cell{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .meta-cell .k{font-size:12px;color:var(--faint);margin-bottom:4px}
+  .meta-cell .v{font-size:15px;font-weight:500}
+  .detail-section{margin-top:26px}
+  .detail-section h3{font-family:var(--serif);font-size:17px;margin-bottom:12px;letter-spacing:1px}
+  .detail-section p{color:#d6d1c4;font-size:14.5px;max-width:760px}
+  .tag-list{display:flex;gap:8px;flex-wrap:wrap}
+  .detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .detail-actions .act-btn{flex:0 1 auto;padding:9px 16px;font-size:13px}
+
+  .staff-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .staff-cell{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+  .staff-cell .k{font-size:12px;color:var(--faint);margin-bottom:4px}
+  .person-link{color:var(--accent);cursor:pointer;font-size:14.5px}
+  .person-link:hover{text-decoration:underline}
+
+  .score-table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .score-table th,.score-table td{padding:9px 10px;border-top:1px solid var(--line);text-align:left}
+  .score-table th{color:var(--faint);font-weight:400;font-size:12px}
+  .demo-note{font-size:12px;color:var(--faint);margin-top:8px}
+
+  .ip-chain{display:flex;gap:10px;flex-wrap:wrap}
+  .ip-chip{display:flex;align-items:center;gap:6px;font-size:13px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .ip-chip.current{border-color:var(--accent);color:var(--accent)}
+
+  .record-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .record-box label{font-size:12px;color:var(--faint)}
+  .record-box textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px;font-size:13.5px;resize:vertical;min-height:64px}
+  .score-input{display:flex;align-items:center;gap:10px}
+  .score-input input{width:90px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:7px 10px}
+
+  .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:10px}
+  .compare-col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .compare-col h3{font-family:var(--serif);font-size:20px;margin-bottom:4px}
+  .compare-col .c-sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+  .compare-row{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .compare-row .k{color:var(--faint)}
+  .compare-row .v{color:var(--text)}
+  .compare-remove{margin-top:14px;font-size:12.5px;color:var(--muted);text-decoration:underline}
+  .verdict{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .verdict .v-tag{font-size:13px;padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+  .verdict .v-tag.yes{color:var(--good);border-color:var(--good)}
+
+  .compare-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:14px;padding:12px 18px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .compare-bar .cb-count{font-size:13px;color:var(--muted)}
+  .compare-bar button{font-size:13px;padding:8px 14px;border-radius:10px}
+  #compareGo{background:var(--accent);color:#1a1d24;font-weight:700}
+  #compareGo:disabled{opacity:.4;cursor:not-allowed}
+  #compareClear,#compareSave{color:var(--muted)}
+
+  .source-list{display:flex;gap:10px;flex-wrap:wrap}
+  .source-btn{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:150px}
+  .source-btn:hover{border-color:var(--accent);background:var(--panel2)}
+  .source-btn .s-name{font-size:14px;font-weight:700}
+  .source-btn .s-note{font-size:11.5px;color:var(--faint)}
+  .source-btn .s-link{font-size:11.5px;color:var(--accent);margin-top:3px;display:flex;align-items:center;gap:4px}
+
+  footer{border-top:1px solid var(--line);padding:26px 24px;color:var(--faint);font-size:12.5px}
+  .footer-inner{max-width:1180px;margin:0 auto;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+  footer p{max-width:700px}
+
+  @media (max-width:768px){
+    .hero h1{font-size:26px}
+    .topbar-inner{gap:12px}
+    .top-search{margin-left:0;width:100%}
+    .search-box{min-width:0;flex:1}
+    .detail-head{grid-template-columns:1fr}
+    .detail-cover{max-width:220px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+    .compare-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="mark">书番阁</span>
+      <span class="sub">小说 · 电影 · 电视剧 · 动漫查询</span>
+    </div>
+    <nav class="nav" id="typeNav">
+      <button data-type="all" class="active">全部</button>
+      <button data-type="novel">小说</button>
+      <button data-type="movie">电影</button>
+      <button data-type="series">电视剧</button>
+      <button data-type="anime">动漫</button>
+    </nav>
+    <div class="top-search">
+      <label class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" type="text" placeholder="搜索标题、作者、导演或题材…" autocomplete="off">
+      </label>
+    </div>
+  </div>
+</header>
+
+<main id="browseView">
+  <section class="hero">
+    <h1>一座收录小说、影视与动漫的<br><em>作品检索书架</em></h1>
+    <p>支持关键词、类型、地区、原作类型、受众与题材组合筛选；可收藏、标记想看 / 在看 / 已看完 / 弃坑，两部作品并排对比，并查看正版平台入口。站内仅做信息检索与正版引导，不提供盗版资源。</p>
+    <div class="hero-stats" id="heroStats"></div>
+  </section>
+
+  <section class="pref-panel">
+    <div class="pref-inner">
+      <h3>我的偏好（本机记录）</h3>
+      <div class="pref-counts" id="prefCounts"></div>
+      <div id="prefDist"></div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="control-row">
+      <div class="chips" id="genreChips"></div>
+      <div class="sort-wrap ctrl">
+        <span>排序</span>
+        <select id="sortSelect">
+          <option value="score">综合评分</option>
+          <option value="year">最新年份</option>
+          <option value="title">名称 A→Z</option>
+        </select>
+      </div>
+    </div>
+    <div class="filter-row">
+      <div class="ctrl"><label>地区</label><select id="regionSelect"><option value="">全部</option><option>中国大陆</option><option>美国</option><option>日本</option></select></div>
+      <div class="ctrl"><label>原作</label><select id="originSelect"><option value="">全部</option><option>网络原创</option><option>小说改编</option><option>漫画改编</option><option>游戏改编</option><option>原创动画</option></select></div>
+      <div class="ctrl"><label>受众</label><select id="audSelect"><option value="">全部</option><option>全年龄</option><option>青少年</option><option>成年</option></select></div>
+      <div class="ctrl"><label>我的标记</label><select id="markSelect">
+        <option value="">全部</option><option value="fav">已收藏</option><option value="want">想看</option><option value="watching">在看</option><option value="done">已看完</option><option value="drop">弃坑</option>
+      </select></div>
+      <div class="ctrl"><label>最低评分</label><select id="scoreSelect">
+        <option value="0">不限</option><option value="8">8.0+</option><option value="8.5">8.5+</option><option value="9">9.0+</option><option value="9.2">9.2+</option>
+      </select></div>
+      <div class="ctrl"><label>年份</label><input id="yearFrom" type="number" placeholder="起" min="1900" max="2026"><span>—</span><input id="yearTo" type="number" placeholder="止" min="1900" max="2026"></div>
+    </div>
+    <div class="result-count" id="resultCount"></div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+  <section class="empty" id="empty" style="display:none">
+    <div class="big">没有找到匹配的作品</div>
+    <div>换个关键词，或清除筛选条件后再试。</div>
+  </section>
+</main>
+
+<section class="detail" id="detailView">
+  <button class="back" id="backBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg> 返回列表</button>
+  <div id="detailBody"></div>
+</section>
+
+<section class="detail" id="compareView">
+  <button class="back" id="compareBackBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg> 返回列表</button>
+  <div id="compareBody"></div>
+</section>
+
+<div class="compare-bar" id="compareBar" style="display:none">
+  <span class="cb-count" id="compareCount">已选 0/2</span>
+  <button id="compareGo" disabled>开始对比</button>
+  <button id="compareSave">保存清单</button>
+  <button id="compareClear">清空</button>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <p>本站为《人工智能通识》课程综合设计演示项目。作品名称、题材、人员等为公开信息的概括性整理；多平台评分、热度、评分人数与奖项为演示数据，非各平台真实数值，不代表权威榜单。页面链接均指向正版内容平台官方入口，请到平台内搜索作品名称阅读或观看；本站不收录、不提供任何盗版资源，版权归原作者与版权方所有。收藏、标记、打分与短评仅保存在本机浏览器（localStorage），不上传服务器。</p>
+    <span>书番阁 · 课程演示作品</span>
+  </div>
+</footer>
+
+<script>const GENRE_COLORS = {
+  "玄幻":"#b0764f","都市":"#6f8db5","科幻":"#6fa8a0","仙侠":"#9c8ab8",
+  "奇幻":"#c98a8a","游戏":"#7fb0a6","悬疑":"#8a93a0","末世":"#b56f6f",
+  "古风":"#b8a06a","治愈":"#7fa88a","异能":"#8a93c9","冒险":"#c09a6f",
+  "热血":"#c0766f","武侠":"#a8906a","剧情":"#8a8f98","犯罪":"#a86a6a",
+  "历史":"#9c8a6a","军事":"#6f7d9c","古装":"#b89a7a","权谋":"#8a7a9c",
+  "动画":"#7fb0a6","宫廷":"#b58aa0","动作":"#9c7d6f","现实":"#8a9388","电竞":"#7fb0a6","修真":"#9c8ab8"
+};
+const WORKS = [
+  /* ---------- 小说 ---------- */
+  {id:1, type:"novel", title:"全职法师", author:"乱", genres:["玄幻","都市","异能"], rating:9.1, status:"完结", year:2015, episodes:"12 卷", intro:"普通高中生莫凡意外踏入魔法世界，凭借雷系与召唤系一路逆袭，在学院与都市的纷争中不断成长。"},
+  {id:2, type:"novel", title:"斗罗大陆", author:"唐家三少", genres:["玄幻","奇幻"], rating:8.9, status:"完结", year:2008, episodes:"14 卷", intro:"唐三穿越到武魂修炼的斗罗大陆，从唐门暗器绝学起步，一步步踏上封号斗罗之路。"},
+  {id:3, type:"novel", title:"完美世界", author:"辰东", genres:["玄幻","古风"], rating:9.0, status:"完结", year:2013, episodes:"23 卷", intro:"少年石昊自大荒走出，历经磨难征战诸天，书写一部东方神话式的成长史诗。"},
+  {id:4, type:"novel", title:"遮天", author:"辰东", genres:["玄幻","仙侠"], rating:9.2, status:"完结", year:2010, episodes:"18 卷", intro:"九龙拉棺将叶凡带入北斗星域，他在浩瀚修真世界中艰难修行，最终问鼎红尘仙途。"},
+  {id:5, type:"novel", title:"夜无疆", author:"辰东", genres:["玄幻","古风"], rating:8.7, status:"连载", year:2023, episodes:"连载中", intro:"新作东方玄幻，主角在苍茫天地间逆境崛起，追寻属于自己的大道与前路。"},
+  {id:6, type:"novel", title:"深空彼岸", author:"辰东", genres:["都市","科幻","仙侠"], rating:8.5, status:"完结", year:2021, episodes:"13 卷", intro:"现代都市背景下，神秘力量与旧约世界交织，主角在时代变局中探寻超凡本源。"},
+  {id:7, type:"novel", title:"斗破苍穹", author:"天蚕土豆", genres:["玄幻","奇幻"], rating:8.8, status:"完结", year:2009, episodes:"16 卷", intro:"曾被视为天才的萧炎修为尽失，却凭借异火与决心重新崛起，在斗气大陆焚尽八荒。"},
+  {id:8, type:"novel", title:"凡人修仙传", author:"忘语", genres:["仙侠","修真"], rating:9.0, status:"完结", year:2008, episodes:"24 卷", intro:"出身平凡的韩立没有惊人资质，凭借谨慎与毅力步步为营，在险恶修仙界求长生。"},
+  {id:9, type:"novel", title:"诡秘之主", author:"爱潜水的乌贼", genres:["奇幻","悬疑"], rating:9.3, status:"完结", year:2018, episodes:"14 卷", intro:"周明瑞穿越到充满非凡力量的诡秘世界，以塔罗会为据点，在迷雾与阴谋中掌控自己的道路。"},
+  {id:10, type:"novel", title:"吞噬星空", author:"我吃西红柿", genres:["科幻","末世"], rating:8.6, status:"完结", year:2010, episodes:"20 卷", intro:"末世文明与宇宙纪元交织，罗峰从地球青年起步，逐步成长为守护人类文明的强者。"},
+  {id:11, type:"novel", title:"雪鹰领主", author:"我吃西红柿", genres:["玄幻","奇幻"], rating:8.3, status:"完结", year:2015, episodes:"15 卷", intro:"东伯雪鹰为守护亲人修炼枪法，在异界山河与深渊势力之间不断突破境界。"},
+  {id:12, type:"novel", title:"武动乾坤", author:"天蚕土豆", genres:["玄幻","古风"], rating:8.4, status:"完结", year:2011, episodes:"15 卷", intro:"林动在青阳镇崛起，夺取祖符之力，对抗宗门与世家势力，踏上武道巅峰。"},
+  {id:13, type:"novel", title:"全职高手", author:"蝴蝶蓝", genres:["游戏","电竞"], rating:9.0, status:"完结", year:2011, episodes:"17 卷", intro:"巅峰选手叶修因故离开职业赛场，却在网吧重新集结队伍，向着荣耀总决赛再战。"},
+  {id:14, type:"novel", title:"盗墓笔记", author:"南派三叔", genres:["悬疑","冒险"], rating:8.8, status:"完结", year:2006, episodes:"12 卷", intro:"吴邪跟随三叔进入古墓探险，在机关、谜团与家族往事中探寻埋藏地下的秘密。"},
+
+  /* ---------- 动漫 ---------- */
+  {id:15, type:"anime", title:"斗罗大陆", author:"改编自唐家三少同名小说", genres:["玄幻","古风"], rating:8.6, status:"连载", year:2018, episodes:"300+ 集", intro:"动画版跟随唐三在武魂世界修行成长，展现魂环、武魂与宗门纷争的长篇故事。"},
+  {id:16, type:"anime", title:"吞噬星空", author:"改编自我吃西红柿同名小说", genres:["科幻","末世"], rating:8.4, status:"连载", year:2020, episodes:"连载中", intro:"罗峰在宇宙纪元中修炼崛起，动画呈现未来地球与星际战斗的科幻画面。"},
+  {id:17, type:"anime", title:"完美世界", author:"改编自辰东同名小说", genres:["玄幻","古风"], rating:8.7, status:"连载", year:2021, episodes:"连载中", intro:"石昊少年成长线动画化，大荒历险与诸神争锋的东方神话题材长篇连载。"},
+  {id:18, type:"anime", title:"遮天", author:"改编自辰东同名小说", genres:["仙侠","古风"], rating:8.3, status:"连载", year:2023, episodes:"连载中", intro:"叶凡踏入北斗星域的修真之旅动画化，仙侠氛围与经典名场面逐步呈现。"},
+  {id:19, type:"anime", title:"斗破苍穹·年番", author:"改编自天蚕土豆同名小说", genres:["玄幻","奇幻"], rating:8.5, status:"连载", year:2022, episodes:"连载中", intro:"萧炎修炼与复仇主线的长篇动画年番，持续推进斗气大陆的剧情。"},
+  {id:20, type:"anime", title:"凡人修仙传", author:"改编自忘语同名小说", genres:["仙侠","修真"], rating:9.1, status:"连载", year:2020, episodes:"连载中", intro:"韩立谨慎修仙之路动画化，以写实的修仙节奏与细腻口碑受到观众认可。"},
+  {id:21, type:"anime", title:"一人之下", author:"米二 原作", genres:["异能","都市"], rating:9.0, status:"连载", year:2016, episodes:"5 季", intro:"张楚岚卷入异人世界，冯宝宝与哪都通公司串联起都市异能与道家传承的故事。"},
+  {id:22, type:"anime", title:"雾山五行", author:"林魂 原作", genres:["武侠","古风"], rating:9.2, status:"连载", year:2020, episodes:"2 季", intro:"水墨国风武侠动画，以极致打斗作画和妖灵世界设定见长。"},
+  {id:23, type:"anime", title:"灵笼", author:"艺画开天 原创", genres:["科幻","末世"], rating:9.0, status:"连载", year:2019, episodes:"2 季", intro:"末世废土背景下，灯塔上的人类在生存规则与怪物威胁中探寻文明出路。"},
+  {id:24, type:"anime", title:"罗小黑战记", author:"MTJJ 原作", genres:["治愈","奇幻"], rating:9.1, status:"连载", year:2011, episodes:"连载中", intro:"小猫妖罗小黑在人类与妖精之间展开的温柔奇幻故事，画风治愈轻松。"},
+  {id:25, type:"anime", title:"魔道祖师", author:"改编自墨香铜臭同名小说", genres:["古风","仙侠"], rating:8.9, status:"完结", year:2018, episodes:"3 季", intro:"魏无羡与蓝忘机重探旧日恩怨，古风仙侠背景下的悬疑群像动画。"},
+  {id:26, type:"anime", title:"镇魂街", author:"许辰 原作", genres:["热血","异能"], rating:8.5, status:"连载", year:2016, episodes:"4 季", intro:"镇魂街人灵共存，曹焱兵与守护灵并肩作战，对抗亡灵与各势力的热血故事。"},
+
+  /* ---------- 电影 ---------- */
+  {id:27, type:"movie", title:"流浪地球", author:"郭帆 执导", genres:["科幻","冒险"], rating:9.0, status:"已上映", year:2019, episodes:"125 分钟", intro:"太阳发生灾变，人类带着地球踏上逃离太阳系的星际自救之旅，国产科幻史诗片。"},
+  {id:28, type:"movie", title:"战狼2", author:"吴京 执导", genres:["军事","动作"], rating:8.4, status:"已上映", year:2017, episodes:"123 分钟", intro:"海外撤侨背景下，冷锋深入战区护送同胞撤离的动作军事片。"},
+  {id:29, type:"movie", title:"哪吒之魔童降世", author:"饺子 执导", genres:["动画","奇幻"], rating:8.8, status:"已上映", year:2019, episodes:"110 分钟", intro:"魔童哪吒生来背负偏见，凭意志逆天改命的国产动画电影。"},
+  {id:30, type:"movie", title:"满江红", author:"张艺谋 执导", genres:["悬疑","古装"], rating:8.0, status:"已上映", year:2023, episodes:"159 分钟", intro:"南宋边关驿馆内，小兵与亲兵统领在限时之内追寻一桩密案的悬疑权谋故事。"},
+  {id:31, type:"movie", title:"长安三万里", author:"追光动画", genres:["动画","古风"], rating:8.3, status:"已上映", year:2023, episodes:"168 分钟", intro:"以李白、高适的交游为线索，铺展盛唐诗人与唐诗风貌的动画电影。"},
+  {id:32, type:"movie", title:"孤注一掷", author:"申奥 执导", genres:["犯罪","剧情"], rating:8.2, status:"已上映", year:2023, episodes:"130 分钟", intro:"还原境外网络诈骗产业链运作流程的现实题材犯罪片。"},
+  {id:33, type:"movie", title:"我不是药神", author:"文牧野 执导", genres:["剧情","现实"], rating:9.0, status:"已上映", year:2018, episodes:"117 分钟", intro:"代购抗癌仿制药的小商贩，在病人群体与法律之间挣扎的现实剧情片。"},
+  {id:34, type:"movie", title:"星际穿越", author:"克里斯托弗·诺兰 执导", genres:["科幻","剧情"], rating:9.2, status:"已上映", year:2014, episodes:"169 分钟", intro:"穿越虫洞为人类寻找新家园的硬科幻电影，贯穿父女情感与时空主题。"},
+  {id:35, type:"movie", title:"深海", author:"田晓鹏 执导", genres:["动画","奇幻"], rating:7.9, status:"已上映", year:2023, episodes:"112 分钟", intro:"少女误入梦幻深海世界，在旅途之中完成自我疗愈的视觉系动画电影。"},
+  {id:36, type:"movie", title:"长津湖", author:"陈凯歌、徐克、林超贤 执导", genres:["军事","历史"], rating:8.1, status:"已上映", year:2021, episodes:"176 分钟", intro:"抗美援朝长津湖战役背景下，志愿军连队浴血奋战的战争历史片。"},
+
+  /* ---------- 电视剧 ---------- */
+  {id:37, type:"series", title:"狂飙", author:"徐纪周 执导", genres:["犯罪","剧情"], rating:9.1, status:"完结", year:2023, episodes:"39 集", intro:"扫黑除恶一线与反派二十年成长线交织的现实题材剧集。"},
+  {id:38, type:"series", title:"三体", author:"杨磊 执导", genres:["科幻","悬疑"], rating:8.7, status:"完结", year:2023, episodes:"30 集", intro:"纳米科学家与三体文明接触后，人类世界应对地外信号的科幻剧集。"},
+  {id:39, type:"series", title:"漫长的季节", author:"辛爽 执导", genres:["悬疑","剧情"], rating:9.4, status:"完结", year:2023, episodes:"12 集", intro:"东北小城三人组追索陈年旧案，跨越多年的悬疑叙事剧。"},
+  {id:40, type:"series", title:"琅琊榜", author:"孔笙、李雪 执导", genres:["古装","权谋"], rating:9.3, status:"完结", year:2015, episodes:"54 集", intro:"梅长苏以病弱之身重返京华，为旧案昭雪的古装权谋剧。"},
+  {id:41, type:"series", title:"庆余年", author:"孙皓 执导", genres:["古装","玄幻"], rating:7.9, status:"连载", year:2019, episodes:"46 集", intro:"范闲在异世朝堂与江湖之间周旋成长的古装剧，续集连载中。"},
+  {id:42, type:"series", title:"隐秘的角落", author:"辛爽 执导", genres:["悬疑","犯罪"], rating:8.8, status:"完结", year:2020, episodes:"12 集", intro:"三个孩子出游时意外目击凶案，由此卷入谜团的悬疑网剧。"},
+  {id:43, type:"series", title:"觉醒年代", author:"张永新 执导", genres:["历史","剧情"], rating:9.3, status:"完结", year:2021, episodes:"43 集", intro:"新文化运动到建党前后，思想先驱求索救国道路的历史题材剧。"},
+  {id:44, type:"series", title:"甄嬛传", author:"郑晓龙 执导", genres:["古装","宫廷"], rating:9.3, status:"完结", year:2011, episodes:"76 集", intro:"后宫群像与权谋叙事交织的经典古装剧。"},
+  {id:45, type:"series", title:"白夜追凶", author:"王伟 执导", genres:["悬疑","犯罪"], rating:9.0, status:"完结", year:2017, episodes:"32 集", intro:"孪生兄弟身份互换，联手追凶洗清嫌疑的悬疑网剧。"},
+  {id:46, type:"series", title:"开端", author:"孙墨龙、刘洪源、老算 执导", genres:["科幻","悬疑"], rating:7.9, status:"完结", year:2022, episodes:"15 集", intro:"公交车陷入时间循环，乘客反复经历爆炸并寻找破局方法的悬疑剧。"}
+];
+
+/* ==================== 元数据补充（按 id，缺省由规则推断） ==================== */
+const META = {
+  1:{sign:"起点读书", high:["热血","文笔"], content:["异能"]},
+  2:{ip:"斗罗大陆", sign:"起点读书", high:["群像","世界观"], content:["奇幻"]},
+  3:{ip:"完美世界", sign:"起点读书", high:["世界观","热血"], content:["玄幻"]},
+  4:{ip:"遮天", sign:"起点读书", high:["世界观","群像"], content:["仙侠"]},
+  5:{sign:"起点读书", high:["热血"]},
+  6:{sign:"起点读书", high:["世界观"]},
+  7:{ip:"斗破苍穹", sign:"起点读书", high:["热血","成长"], content:["奇幻"]},
+  8:{ip:"凡人修仙传", sign:"起点读书", high:["写实","文笔"], content:["修真"]},
+  9:{high:["世界观","群像","反转"], content:["悬疑"]},
+  10:{ip:"吞噬星空", sign:"起点读书", high:["世界观","科幻设定"]},
+  11:{high:["热血"]},
+  12:{high:["热血","成长"]},
+  13:{high:["群像","热血"], content:["电竞"]},
+  14:{high:["悬疑氛围"], risk:["惊悚感"], content:["冒险"]},
+
+  15:{ip:"斗罗大陆", source:"唐家三少", high:["群像","世界观"]},
+  16:{ip:"吞噬星空", source:"我吃西红柿", high:["科幻设定"]},
+  17:{ip:"完美世界", source:"辰东", high:["世界观"]},
+  18:{ip:"遮天", source:"辰东", high:["仙侠氛围"]},
+  19:{ip:"斗破苍穹", source:"天蚕土豆", high:["热血"]},
+  20:{ip:"凡人修仙传", source:"忘语", high:["写实","制作精良"]},
+  21:{origin:"漫画改编", source:"米二", high:["群像","世界观"]},
+  22:{high:["画质","配乐","打斗"], content:["武侠"]},
+  23:{high:["世界观","画质"], risk:["节奏压抑"]},
+  24:{origin:"漫画改编", high:["治愈","画质"]},
+  25:{source:"墨香铜臭", high:["群像","配乐"]},
+  26:{origin:"漫画改编", source:"许辰", high:["热血"]},
+
+  27:{origin:"小说改编", source:"刘慈欣", high:["世界观","特效"]},
+  28:{high:["动作场面"]},
+  29:{high:["画质","配乐","反转"]},
+  30:{high:["反转","群像"]},
+  31:{high:["配乐","画质","唐诗文化"]},
+  32:{high:["现实题材"], risk:["节奏压抑"]},
+  33:{high:["群像","现实题材"]},
+  34:{region:"美国", high:["配乐","世界观","科幻设定"]},
+  35:{high:["画质","配乐"], risk:["剧情偏弱"]},
+  36:{high:["群像","战争场面"]},
+
+  37:{high:["群像","反转"]},
+  38:{origin:"小说改编", source:"刘慈欣", high:["世界观"]},
+  39:{high:["群像","反转","配乐"]},
+  40:{origin:"小说改编", source:"海宴", high:["群像","文笔","权谋"]},
+  41:{origin:"小说改编", source:"猫腻", high:["群像"], risk:["续集争议"]},
+  42:{origin:"小说改编", source:"紫金陈", high:["反转","氛围"], risk:["基调压抑"]},
+  43:{high:["群像","台词"]},
+  44:{origin:"小说改编", source:"流潋紫", high:["群像","文笔"]},
+  45:{high:["反转","悬疑氛围"]},
+  46:{origin:"小说改编", source:"祈祷之君", high:["设定反转"]}
+};
+
+/* ==================== 正版平台官方入口 ==================== */
+const SOURCES = {
+  novel:[
+    {name:"起点读书", url:"https://www.qidian.com"},
+    {name:"番茄小说", url:"https://fanqienovel.com"},
+    {name:"微信读书", url:"https://weread.qq.com"},
+    {name:"晋江文学城", url:"https://www.jjwxc.net"}
+  ],
+  movie:[
+    {name:"腾讯视频", url:"https://v.qq.com"},
+    {name:"爱奇艺", url:"https://www.iqiyi.com"},
+    {name:"优酷", url:"https://youku.com"},
+    {name:"芒果TV", url:"https://www.mgtv.com"}
+  ],
+  series:[
+    {name:"腾讯视频", url:"https://v.qq.com"},
+    {name:"爱奇艺", url:"https://www.iqiyi.com"},
+    {name:"优酷", url:"https://youku.com"},
+    {name:"芒果TV", url:"https://www.mgtv.com"}
+  ],
+  anime:[
+    {name:"哔哩哔哩", url:"https://www.bilibili.com"},
+    {name:"腾讯视频", url:"https://v.qq.com"},
+    {name:"爱奇艺", url:"https://www.iqiyi.com"},
+    {name:"优酷", url:"https://youku.com"}
+  ]
+};
+
+/* ==================== 本地存储 ==================== */
+const STORE_KEY="shufange_v2";
+function loadStore(){
+  try{ const raw=localStorage.getItem(STORE_KEY);
+    if(raw){ const s=JSON.parse(raw); return {favs:s.favs||[],marks:s.marks||{},scores:s.scores||{},notes:s.notes||{},savedCompares:s.savedCompares||[],progress:s.progress||{}}; }
+  }catch(e){}
+  return {favs:[],marks:{},scores:{},notes:{},savedCompares:[],progress:{}};
+}
+function saveStore(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(store)); }catch(e){} }
+let store=loadStore();
+
+/* ==================== 状态 ==================== */
+const state={q:"",type:"all",genres:new Set(),sort:"score",region:"",origin:"",aud:"",mark:"",minScore:0,yearFrom:"",yearTo:"",person:"",compare:[]};
+const genreAll=[...new Set(WORKS.flatMap(w=>w.genres))].sort();
+
+/* ==================== 元数据取值 ==================== */
+function meta(w){ return META[w.id]||{}; }
+function region(w){ return meta(w).region||"中国大陆"; }
+function origin(w){ const m=meta(w); if(m.origin)return m.origin; if(w.type==="novel")return "网络原创"; if(w.type==="anime")return "原创动画"; return "原创"; }
+function audience(w){ return meta(w).audience||"青少年"; }
+function ipOf(w){ return meta(w).ip||""; }
+function sourceOf(w){ return meta(w).source||""; }
+function signOf(w){ return meta(w).sign||"—"; }
+function highOf(w){ return meta(w).high||[]; }
+function riskOf(w){ return meta(w).risk||[]; }
+function contentOf(w){ return meta(w).content||[]; }
+
+const TYPE_LABELS={novel:"小说",movie:"电影",series:"电视剧",anime:"动漫"};
+function typeLabel(t){ return TYPE_LABELS[t]||t; }
+function coverColor(w){ const g=w.genres.find(x=>GENRE_COLORS[x]); return g?GENRE_COLORS[g]:"#5b6472"; }
+function isFav(id){ return store.favs.includes(id); }
+function markOf(id){ return store.marks[id]||""; }
+
+function multiRatings(w){
+  const r=w.rating, round=x=>Math.round(x*10)/10;
+  if(w.type==="novel") return {起点:round(r), 晋江:round(r-0.2), 番茄:round(r-0.3), 豆瓣:round(r+0.1), Bangumi:round(r+0.2)};
+  return {豆瓣:round(r+0.1), IMDb:round(r-0.2), Bangumi:round(r+0.2), 正版平台:round(r-0.1)};
+}
+function votes(w){ return Math.round(w.rating*137)+" 万（演示）"; }
+
+/* ==================== 筛选 ==================== */
+function match(w){
+  const q=state.q.trim().toLowerCase();
+  if(state.type!=="all" && w.type!==state.type) return false;
+  if(state.region && region(w)!==state.region) return false;
+  if(state.origin && origin(w)!==state.origin) return false;
+  if(state.aud && audience(w)!==state.aud) return false;
+  if(state.genres.size && ![...state.genres].every(g=>w.genres.includes(g))) return false;
+  if(state.mark==="fav" && !isFav(w.id)) return false;
+  if(state.mark && state.mark!=="fav" && markOf(w.id)!==state.mark) return false;
+  if(state.minScore && w.rating<Number(state.minScore)) return false;
+  if(state.yearFrom && w.year<Number(state.yearFrom)) return false;
+  if(state.yearTo && w.year>Number(state.yearTo)) return false;
+  if(state.person){
+    const hay=(w.author+" "+sourceOf(w)).toLowerCase();
+    if(!hay.includes(state.person.toLowerCase())) return false;
+  }
+  if(q){
+    const hay=(w.title+w.author+sourceOf(w)+w.genres.join("")+w.intro).toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+  return true;
+}
+function filtered(){
+  const list=WORKS.filter(match);
+  const sorters={score:(a,b)=>b.rating-a.rating, year:(a,b)=>b.year-a.year, title:(a,b)=>a.title.localeCompare(b.title,"zh-CN")};
+  return list.sort(sorters[state.sort]);
+}
+
+/* ==================== 本地状态操作 ==================== */
+function toggleFav(id){ const i=store.favs.indexOf(id); i>=0?store.favs.splice(i,1):store.favs.push(id); saveStore(); }
+function setMark(id,m){ markOf(id)===m?delete store.marks[id]:store.marks[id]=m; saveStore(); }
+function setScore(id,v){ if(v===""||v==null){ delete store.scores[id]; } else { store.scores[id]=Number(v); } saveStore(); }
+function setNote(id,field,val){ store.notes[id]=store.notes[id]||{}; store.notes[id][field]=val; saveStore(); }
+function toggleCompare(id){ const i=state.compare.indexOf(id); if(i>=0){state.compare.splice(i,1);} else { if(state.compare.length>=2)state.compare.shift(); state.compare.push(id); } }
+
+/* ==================== 统计 ==================== */
+function renderStats(){
+  const c=t=>WORKS.filter(w=>w.type===t).length;
+  const stats=[["novel","小说"],["movie","电影"],["series","电视剧"],["anime","动漫"]];
+  const cells=stats.map(([t,l])=>`<div class="hero-stat"><div class="num">${c(t)}</div><div class="lbl">${l}</div></div>`).join("");
+  document.getElementById("heroStats").innerHTML=`<div class="hero-stat"><div class="num">${WORKS.length}</div><div class="lbl">收录作品</div></div>${cells}`;
+}
+function markedIds(){ return [...store.favs, ...Object.keys(store.marks).map(Number)]; }
+function renderPref(){
+  const cnt={fav:store.favs.length, want:Object.values(store.marks).filter(m=>m==="want").length, watching:Object.values(store.marks).filter(m=>m==="watching").length, done:Object.values(store.marks).filter(m=>m==="done").length, drop:Object.values(store.marks).filter(m=>m==="drop").length};
+  document.getElementById("prefCounts").innerHTML=
+    `<span>收藏 <b>${cnt.fav}</b></span><span>想看 <b>${cnt.want}</b></span><span>在看 <b>${cnt.watching}</b></span><span>已看完 <b>${cnt.done}</b></span><span>弃坑 <b>${cnt.drop}</b></span>`;
+  const mine=WORKS.filter(w=>markedIds().includes(w.id));
+  const dist={}; mine.forEach(w=>w.genres.forEach(g=>dist[g]=(dist[g]||0)+1));
+  const top=Object.entries(dist).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const box=document.getElementById("prefDist");
+  if(!top.length){ box.innerHTML=`<div style="font-size:12.5px;color:var(--faint)">收藏或标记作品后，这里会统计你常看的题材分布。</div>`; return; }
+  const max=top[0][1];
+  box.innerHTML=top.map(([g,n])=>`<div class="dist-row"><span>${g}</span><div class="dist-bar"><i style="width:${Math.round(n/max*100)}%"></i></div><span class="dv">${n}</span></div>`).join("");
+}
+
+/* ==================== 题材 chips ==================== */
+function renderChips(){
+  const wrap=document.getElementById("genreChips");
+  wrap.innerHTML=`<button class="chip ${state.genres.size===0?"active":""}" data-genre="">全部题材</button>`+
+    genreAll.map(g=>`<button class="chip ${state.genres.has(g)?"active":""}" data-genre="${g}">${g}</button>`).join("");
+  wrap.querySelectorAll(".chip").forEach(btn=>btn.addEventListener("click",()=>{
+    const g=btn.dataset.genre;
+    if(!g) state.genres.clear(); else state.genres.has(g)?state.genres.delete(g):state.genres.add(g);
+    render();
+  }));
+}
+
+/* ==================== 卡片 ==================== */
+function coverHTML(w,detail){
+  const c=coverColor(w);
+  return `<div class="${detail?"detail-cover":"cover"}" style="background:linear-gradient(150deg,${c} 0%, #1a1d24 130%)">
+    <span class="type-tag" style="color:#fff">${typeLabel(w.type)}</span>
+    <div class="cover-title">${w.title}</div>
+    <div class="cover-meta">${w.author} · ${w.genres.join(" / ")}</div></div>`;
+}
+function favBtnHTML(id){
+  const on=isFav(id)?"active":"";
+  return `<button class="fav-btn ${on}" data-act="fav" title="收藏 / 取消收藏" aria-label="收藏">
+    <svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>`;
+}
+const MARK_LABEL={want:"想看",watching:"在看",done:"已看完",drop:"弃坑"};
+function cardHTML(w){
+  const m=markOf(w.id), inCmp=state.compare.includes(w.id);
+  const badge=m?`<span class="mark-badge">${MARK_LABEL[m]}</span>`:"";
+  const tags=[...highOf(w).map(g=>`<span class="tag high">${g}</span>`), ...riskOf(w).map(g=>`<span class="tag risk">${g}</span>`), ...w.genres.map(g=>`<span class="tag">${g}</span>`)].join("");
+  return `<article class="card" data-id="${w.id}">
+    ${coverHTML(w,false)}${favBtnHTML(w.id)}
+    <div class="card-body">
+      <div class="card-title">${w.title}</div>
+      <div class="card-author">${w.author}</div>
+      <div class="tag-row">${tags}${badge}</div>
+      <div class="card-foot">
+        <span class="score">${w.rating.toFixed(1)}<small> 分</small></span>
+        <label class="cmp-check"><input type="checkbox" data-act="cmp" ${inCmp?"checked":""}> 对比</label>
+      </div>
+    </div></article>`;
+}
+function renderGrid(){
+  const list=filtered(), grid=document.getElementById("grid"), empty=document.getElementById("empty");
+  document.getElementById("resultCount").textContent=`共 ${list.length} 部作品`;
+  if(!list.length){ grid.innerHTML=""; empty.style.display="block"; return; }
+  empty.style.display="none";
+  grid.innerHTML=list.map(cardHTML).join("");
+  grid.querySelectorAll(".card").forEach(card=>{
+    const id=Number(card.dataset.id);
+    card.addEventListener("click",e=>{ if(e.target.closest("[data-act]"))return; openDetail(id); });
+    card.querySelectorAll("[data-act]").forEach(el=>{
+      el.addEventListener("click",e=>{ e.stopPropagation(); handleAction(el.dataset.act,id,el); });
+      el.addEventListener("change",e=>{ e.stopPropagation(); handleAction(el.dataset.act,id,el); });
+    });
+  });
+  renderCompareBar();
+}
+
+/* ==================== 动作 ==================== */
+function handleAction(act,id,el){
+  if(act==="fav"){ toggleFav(id); render(); }
+  else if(act==="cmp"){ toggleCompare(id); renderCompareBar(); }
+  else if(act==="cmpDetail"){ toggleCompare(id); renderDetail(id); renderCompareBar(); }
+}
+
+/* ==================== 正版来源 ==================== */
+function sourceHTML(type){
+  const list=SOURCES[type]||[];
+  return `<div class="detail-section"><h3>正版来源与阅读 / 观看入口</h3>
+    <p class="demo-note" style="margin-bottom:12px">以下为正版内容平台官方入口，请到平台内搜索作品名称阅读或观看；本站仅做信息检索与正版引导，不提供盗版资源。平台是否需要会员、有无删减版 / 海外版 / 导演剪辑版，以正版平台当前页面为准。</p>
+    <div class="source-list">${list.map(s=>`
+      <a class="source-btn" href="${s.url}" target="_blank" rel="noopener noreferrer">
+        <span class="s-name">${s.name}</span><span class="s-note">正版内容平台</span>
+        <span class="s-link">前往官方平台 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+      </a>`).join("")}</div></div>`;
+}
+
+/* ==================== 详情 ==================== */
+function openDetail(id){ location.hash=`detail?id=${id}`; }
+function personBtn(label,person){ return `<span class="person-link" data-person="${person}">${label}</span>`; }
+
+function renderDetail(id){
+  const w=WORKS.find(x=>x.id===id), body=document.getElementById("detailBody");
+  if(!w){ showBrowse(); return; }
+  const related=WORKS.filter(x=>x.id!==id && x.genres.some(g=>w.genres.includes(g))).slice(0,4);
+  const ipList=ipOf(w)?WORKS.filter(x=>ipOf(x)&&ipOf(x)===ipOf(w)):[];
+  const mr=multiRatings(w);
+  const note=store.notes[id]||{};
+  const myScore=store.scores[id]??"";
+  const staffRows=[];
+  if(w.type==="novel"){
+    staffRows.push(["作者",personBtn(w.author,w.author)]);
+    staffRows.push(["首发 / 签约平台",signOf(w)]);
+  }else{
+    staffRows.push(["导演",personBtn(w.author,w.author)]);
+    if(sourceOf(w)) staffRows.push(["原作",personBtn(sourceOf(w),sourceOf(w))]);
+    staffRows.push(["主演 / 配音","详见正版平台"]);
+  }
+  body.innerHTML=`
+    <div class="detail-head">
+      ${coverHTML(w,true)}
+      <div class="detail-info">
+        <h2>${w.title}</h2>
+        <div class="sub">${typeLabel(w.type)} · ${region(w)} · ${origin(w)} · 受众：${audience(w)}</div>
+        <div class="meta-grid">
+          <div class="meta-cell"><div class="k">演示聚合评分</div><div class="v" style="color:var(--accent)">${w.rating.toFixed(1)} / 10</div></div>
+          <div class="meta-cell"><div class="k">状态</div><div class="v">${w.status}</div></div>
+          <div class="meta-cell"><div class="k">首登年份</div><div class="v">${w.year}</div></div>
+          <div class="meta-cell"><div class="k">片长 / 篇幅</div><div class="v">${w.episodes}</div></div>
+        </div>
+        <div class="detail-actions">
+          <button class="act-btn ${isFav(w.id)?"active":""}" data-act="fav">${isFav(w.id)?"已收藏":"收藏"}</button>
+          <button class="act-btn ${markOf(w.id)==="want"?"active":""}" data-act="mark" data-mark="want">想看</button>
+          <button class="act-btn ${markOf(w.id)==="watching"?"active":""}" data-act="mark" data-mark="watching">在看</button>
+          <button class="act-btn ${markOf(w.id)==="done"?"active":""}" data-act="mark" data-mark="done">已看完</button>
+          <button class="act-btn ${markOf(w.id)==="drop"?"active":""}" data-act="mark" data-mark="drop">弃坑</button>
+          <button class="act-btn ${state.compare.includes(w.id)?"active":""}" data-act="cmpDetail">${state.compare.includes(w.id)?"移出对比":"加入对比"}</button>
+        </div>
+        <div class="detail-section"><h3>创作人员</h3><div class="staff-grid">
+          ${staffRows.map(([k,v])=>`<div class="staff-cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}
+        </div></div>
+        <div class="detail-section"><h3>内容简介</h3><p>${w.intro}</p></div>
+        <div class="detail-section">
+          <h3>题材与标签</h3>
+          <div class="tag-list">
+            ${w.genres.map(g=>`<span class="tag">${g}</span>`).join("")}
+            ${highOf(w).map(g=>`<span class="tag high">亮点·${g}</span>`).join("")}
+            ${riskOf(w).map(g=>`<span class="tag risk">注意·${g}</span>`).join("")}
+            ${contentOf(w).map(g=>`<span class="tag">${g}</span>`).join("")}
+          </div>
+        </div>
+        <div class="detail-section">
+          <h3>多平台评分（演示聚合）</h3>
+          <table class="score-table"><tr><th>平台</th>${Object.keys(mr).map(k=>`<th>${k}</th>`).join("")}</tr>
+          <tr><td>评分</td>${Object.values(mr).map(v=>`<td><b>${v.toFixed(1)}</b></td>`).join("")}</tr></table>
+          <div class="demo-note">评分人数：${votes(w)}。多平台分数为演示数据，非各平台真实评分，仅供对比参考。</div>
+        </div>
+        ${ipList.length>1?`<div class="detail-section"><h3>IP 链路（同一原作 / 改编全家桶）</h3>
+          <div class="ip-chain">${ipList.map(x=>`<span class="ip-chip ${x.id===w.id?"current":""}" data-id="${x.id}">${typeLabel(x.type)}·${x.title}</span>`).join("")}</div></div>`:""}
+        ${sourceHTML(w.type)}
+        <div class="detail-section">
+          <h3>我的记录（本机保存）</h3>
+          <div class="record-box">
+            <div class="score-input"><label>我的打分</label><input type="number" min="1" max="10" step="0.5" id="myScore" value="${myScore}"><span style="color:var(--faint);font-size:12px">/ 10</span></div>
+            <div><label>短评</label><textarea id="myComment" placeholder="写下你的看完感受…">${note.comment||""}</textarea></div>
+            <div><label>标签笔记</label><textarea id="myNote" placeholder="自用标签、备忘…" style="min-height:48px">${note.note||""}</textarea></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="detail-section related"><h3>相关推荐</h3>
+      <div class="related-grid">${related.map(r=>`
+        <article class="card" data-id="${r.id}">${coverHTML(r,false)}
+          <div class="card-body"><div class="card-title">${r.title}</div><div class="card-author">${r.author}</div>
+          <div class="card-foot"><span class="score">${r.rating.toFixed(1)}<small> 分</small></span><span class="status">${r.status}</span></div></div>
+        </article>`).join("")}</div>
+    </div>`;
+
+  body.querySelectorAll(".card").forEach(c=>c.addEventListener("click",()=>openDetail(Number(c.dataset.id))));
+  body.querySelectorAll("[data-person]").forEach(p=>p.addEventListener("click",()=>{ state.person=p.dataset.person; location.hash=""; render(); }));
+  body.querySelectorAll(".ip-chip[data-id]").forEach(c=>c.addEventListener("click",()=>openDetail(Number(c.dataset.id))));
+  body.querySelectorAll("[data-act]").forEach(el=>el.addEventListener("click",e=>{ e.stopPropagation();
+    if(el.dataset.act==="mark"){ setMark(w.id,el.dataset.mark); renderDetail(w.id); }
+    else handleAction(el.dataset.act,w.id,el);
+  }));
+  const sc=document.getElementById("myScore");
+  sc.addEventListener("input",()=>setScore(w.id,sc.value));
+  const cm=document.getElementById("myComment");
+  cm.addEventListener("input",()=>setNote(w.id,"comment",cm.value));
+  const nt=document.getElementById("myNote");
+  nt.addEventListener("input",()=>setNote(w.id,"note",nt.value));
+}
+
+/* ==================== 对比 ==================== */
+function renderCompareBar(){
+  const bar=document.getElementById("compareBar"), n=state.compare.length;
+  document.getElementById("compareCount").textContent=`已选 ${n}/2`;
+  document.getElementById("compareGo").disabled=n<2;
+  bar.style.display=n>0?"flex":"none";
+}
+function compareColHTML(id){
+  const w=WORKS.find(x=>x.id===id); if(!w)return "";
+  const mr=multiRatings(w);
+  const rows=[
+    ["类型",typeLabel(w.type)],["地区",region(w)],["原作",origin(w)],["受众",audience(w)],
+    ["主创 / 作者",w.author],["原作",sourceOf(w)||"—"],
+    ["演示评分",w.rating.toFixed(1)+" / 10"],["状态",w.status],["首登年份",w.year],["片长 / 篇幅",w.episodes]
+  ];
+  const tags=[...highOf(w).map(g=>`<span class="tag high">${g}</span>`),...riskOf(w).map(g=>`<span class="tag risk">${g}</span>`)];
+  return `<div class="compare-col">
+    <h3>${w.title}</h3><div class="c-sub">${typeLabel(w.type)} · ${w.author}</div>
+    ${rows.map(([k,v])=>`<div class="compare-row"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}
+    <div class="compare-row"><div class="k">多平台分</div><div class="v">${Object.entries(mr).map(([k,v])=>`${k} ${v.toFixed(1)}`).join(" · ")}</div></div>
+    <div class="compare-row"><div class="k">标签</div><div class="v">${tags.join(" ")||"—"}</div></div>
+    <div class="compare-row"><div class="k">简介</div><div class="v">${w.intro}</div></div>
+    <button class="compare-remove" data-remove="${w.id}">移出对比</button></div>`;
+}
+function renderCompare(){
+  const body=document.getElementById("compareBody");
+  if(state.compare.length<2){ body.innerHTML=`<div class="empty" style="padding:40px 24px"><div class="big">对比需要两部作品</div><div>请在列表中勾选两部作品，或从详情页加入对比。</div></div>`; return; }
+  const [a,b]=state.compare.map(id=>WORKS.find(x=>x.id===id));
+  const sameIp=ipOf(a)&&ipOf(a)===ipOf(b);
+  const sameGenre=a.genres.filter(g=>b.genres.includes(g));
+  body.innerHTML=`<div class="verdict">
+      <span class="v-tag ${sameIp?"yes":""}">${sameIp?"同一 IP 同源":"非同一 IP"}</span>
+      <span class="v-tag ${sameGenre.length?"yes":""}">${sameGenre.length?`共同题材：${sameGenre.join("、")}`:"无共同题材"}</span>
+    </div>
+    <div class="compare-grid">${compareColHTML(a.id)}${compareColHTML(b.id)}</div>`;
+  body.querySelectorAll("[data-remove]").forEach(btn=>btn.addEventListener("click",()=>{
+    toggleCompare(Number(btn.dataset.remove));
+    if(state.compare.length<2) location.hash=""; else { renderCompare(); renderCompareBar(); }
+  }));
+}
+
+/* ==================== 视图切换 ==================== */
+function showBrowse(){ document.getElementById("browseView").style.display=""; document.getElementById("detailView").classList.remove("show"); document.getElementById("compareView").classList.remove("show"); }
+function showDetail(id){ document.getElementById("browseView").style.display="none"; document.getElementById("compareView").classList.remove("show"); document.getElementById("detailView").classList.add("show"); renderDetail(id); }
+function showCompare(){ document.getElementById("browseView").style.display="none"; document.getElementById("detailView").classList.remove("show"); document.getElementById("compareView").classList.add("show"); renderCompare(); }
+function route(){ const h=location.hash; if(h.startsWith("#detail?id=")) showDetail(Number(h.split("=")[1])); else if(h.startsWith("#compare")) showCompare(); else showBrowse(); }
+
+/* ==================== 事件 ==================== */
+function bindEvents(){
+  document.getElementById("typeNav").querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{
+    state.type=btn.dataset.type; document.getElementById("typeNav").querySelectorAll("button").forEach(b=>b.classList.remove("active")); btn.classList.add("active"); render();
+  }));
+  document.getElementById("searchInput").addEventListener("input",e=>{ state.q=e.target.value; render(); });
+  document.getElementById("sortSelect").addEventListener("change",e=>{ state.sort=e.target.value; render(); });
+  document.getElementById("regionSelect").addEventListener("change",e=>{ state.region=e.target.value; render(); });
+  document.getElementById("originSelect").addEventListener("change",e=>{ state.origin=e.target.value; render(); });
+  document.getElementById("audSelect").addEventListener("change",e=>{ state.aud=e.target.value; render(); });
+  document.getElementById("markSelect").addEventListener("change",e=>{ state.mark=e.target.value; render(); });
+  document.getElementById("scoreSelect").addEventListener("change",e=>{ state.minScore=e.target.value; render(); });
+  document.getElementById("yearFrom").addEventListener("input",e=>{ state.yearFrom=e.target.value; render(); });
+  document.getElementById("yearTo").addEventListener("input",e=>{ state.yearTo=e.target.value; render(); });
+  document.getElementById("backBtn").addEventListener("click",()=>location.hash="");
+  document.getElementById("compareBackBtn").addEventListener("click",()=>location.hash="");
+  document.getElementById("compareGo").addEventListener("click",()=>{ if(state.compare.length===2) location.hash="#compare"; });
+  document.getElementById("compareSave").addEventListener("click",()=>{ if(state.compare.length===2){ const key=[...state.compare].sort().join("-"); if(!store.savedCompares.includes(key)){ store.savedCompares.push(key); saveStore(); } alert("对比清单已保存到本机。"); } });
+  document.getElementById("compareClear").addEventListener("click",()=>{ state.compare=[]; render(); renderCompareBar(); });
+  window.addEventListener("hashchange",route);
+}
+function render(){ renderChips(); renderGrid(); renderPref(); }
+
+renderStats();
+bindEvents();
+render();
+route();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
